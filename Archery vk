@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>Archery VK</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<style>
+body {margin:0;overflow:hidden;background:#111;}
+canvas {display:block;background:linear-gradient(#87ceeb,#eee);}
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<script>
+const canvas=document.getElementById("game");
+const ctx=canvas.getContext("2d");
+function resize(){canvas.width=innerWidth;canvas.height=innerHeight;}
+resize();addEventListener("resize",resize);
+
+const bow={x:100,y:0};
+let arrows=[],score=0,misses=0,aiming=false,ax=0,ay=0;
+const target={x:()=>canvas.width-120,y:canvas.height/2,r:40,speed:2,dir:1};
+
+function pos(e){return e.touches?e.touches[0]:e;}
+canvas.onmousedown=canvas.ontouchstart=e=>{aiming=true;const p=pos(e);ax=p.clientX;ay=p.clientY;}
+canvas.onmousemove=canvas.ontouchmove=e=>{if(!aiming)return;const p=pos(e);ax=p.clientX;ay=p.clientY;}
+canvas.onmouseup=canvas.ontouchend=()=>{if(!aiming)return;arrows.push({x:bow.x,y:bow.y,vx:(bow.x-ax)*0.2,vy:(bow.y-ay)*0.2});aiming=false;}
+
+function update(){bow.y=canvas.height/2;target.y+=target.speed*target.dir;if(target.y<80||target.y>canvas.height-80)target.dir*=-1;
+for(let i=arrows.length-1;i>=0;i--){const a=arrows[i];a.x+=a.vx;a.y+=a.vy;a.vy+=0.3;
+const d=Math.hypot(a.x-target.x(),a.y-target.y);if(d<target.r){arrows.splice(i,1);score++;return;}
+if(a.x>canvas.width||a.y>canvas.height){arrows.splice(i,1);misses++;if(misses>=3)gameOver();}}}
+function draw(){ctx.clearRect(0,0,canvas.width,canvas.height);ctx.fillStyle="brown";ctx.fillRect(bow.x-10,bow.y-50,20,100);
+ctx.beginPath();ctx.arc(target.x(),target.y,target.r,0,Math.PI*2);ctx.fillStyle="red";ctx.fill();
+ctx.strokeStyle="#000";arrows.forEach(a=>{ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(a.x-20,a.y);ctx.stroke();});
+if(aiming){ctx.strokeStyle="#fff";ctx.beginPath();ctx.moveTo(bow.x,bow.y);ctx.lineTo(ax,ay);ctx.stroke();}
+ctx.fillStyle="#000";ctx.font="20px Arial";ctx.fillText("Очки: "+score,20,30);ctx.fillText("Промахи: "+misses+"/3",20,60);}
+function gameOver(){alert("GAME OVER\nОчки: "+score);location.reload();}
+function loop(){update();draw();requestAnimationFrame(loop);}
+loop();
+</script>
+</body>
+</html>
